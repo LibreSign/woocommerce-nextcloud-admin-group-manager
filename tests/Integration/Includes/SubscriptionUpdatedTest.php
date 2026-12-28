@@ -103,8 +103,21 @@ final class SubscriptionUpdatedTest extends WP_UnitTestCase {
 		$this->assertSame( array( self::ENDPOINT ), $this->nextcloud->paths() );
 	}
 
-	private function another_subscription_of_the_customer( $status ) {
-		$order        = $this->orders->order( array( 'customer_id' => $this->order->get_customer_id() ) );
+	public function test_does_not_mistake_the_plan_of_whoever_is_logged_in_for_a_plan_of_the_customer() {
+		$old_plan = $this->subscription_of_the_order( 'cancelled' );
+		$old_plan->set_customer_id( 0 );
+		$old_plan->save();
+		$manager = self::factory()->user->create( array( 'user_login' => 'bia' ) );
+		$this->another_subscription_of_the_customer( 'active', $manager );
+		wp_set_current_user( $manager );
+
+		$this->announce( $old_plan );
+
+		$this->assertSame( array( self::ENDPOINT ), $this->nextcloud->paths() );
+	}
+
+	private function another_subscription_of_the_customer( $status, $customer_id = null ) {
+		$order        = $this->orders->order( array( 'customer_id' => $customer_id ?? $this->order->get_customer_id() ) );
 		$subscription = wcs_create_subscription(
 			array(
 				'order_id'         => $order->get_id(),
