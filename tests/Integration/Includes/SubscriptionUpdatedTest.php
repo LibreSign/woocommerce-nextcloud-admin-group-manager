@@ -68,8 +68,54 @@ final class SubscriptionUpdatedTest extends WP_UnitTestCase {
 		yield 'the customer cancelled'            => array( 'cancelled' );
 		yield 'the subscription expired'          => array( 'expired' );
 		yield 'the customer switched plans'       => array( 'switched' );
-		yield 'the cancellation is taking effect' => array( 'pending-cancel' );
 		yield 'a payment is pending'              => array( 'on-hold' );
+	}
+
+	public function test_keeps_the_account_open_until_the_paid_period_of_a_cancelled_plan_ends() {
+		$this->announce( $this->subscription_of_the_order( 'pending-cancel' ) );
+
+		$this->assertSame( array(), $this->nextcloud->paths() );
+	}
+
+	/**
+	 * @dataProvider provide_statuses_that_give_access
+	 */
+	public function test_keeps_the_account_open_when_an_old_plan_ends_and_another_one_gives_access( $status ) {
+		$old_plan = $this->subscription_of_the_order( 'cancelled' );
+		$this->another_subscription_of_the_customer( $status );
+
+		$this->announce( $old_plan );
+
+		$this->assertSame( array(), $this->nextcloud->paths() );
+	}
+
+	public static function provide_statuses_that_give_access() {
+		yield 'the other plan is active'                  => array( 'active' );
+		yield 'the other plan is paid until its end date' => array( 'pending-cancel' );
+	}
+
+	public function test_closes_the_account_when_the_other_plan_does_not_give_access() {
+		$old_plan = $this->subscription_of_the_order( 'cancelled' );
+		$this->another_subscription_of_the_customer( 'on-hold' );
+
+		$this->announce( $old_plan );
+
+		$this->assertSame( array( self::ENDPOINT ), $this->nextcloud->paths() );
+	}
+
+	private function another_subscription_of_the_customer( $status ) {
+		$order        = $this->orders->order( array( 'customer_id' => $this->order->get_customer_id() ) );
+		$subscription = wcs_create_subscription(
+			array(
+				'order_id'         => $order->get_id(),
+				'billing_period'   => 'month',
+				'billing_interval' => 1,
+			)
+		);
+		$subscription->set_status( $status );
+		$subscription->save();
+
+		$this->nextcloud->forget();
 	}
 
 	public function test_reopens_the_account_and_completes_the_orders_when_the_plan_goes_active() {
