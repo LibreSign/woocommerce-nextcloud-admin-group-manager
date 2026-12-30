@@ -1,4 +1,10 @@
+import { randomUUID } from 'node:crypto';
+
 import { expect, Page } from '@playwright/test';
+
+export function newEmail( name: string ): string {
+	return `${ name }-${ randomUUID().slice( 0, 8 ) }@example.org`;
+}
 
 export async function buyTheNextcloudPlan( page: Page, email: string ): Promise< number > {
 	await page.goto( '/product/nextcloud-plan/' );
