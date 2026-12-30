@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { nextcloud } from '../support/nextcloud';
-import { buyTheNextcloudPlan, logInAsAdmin, openOrder } from '../support/store';
+import { buyTheNextcloudPlan, logInAsAdmin, newEmail, openOrder } from '../support/store';
 
 test.describe( 'Provisioning the admin group of a paid order', () => {
 	test.beforeEach( async () => {
@@ -10,7 +10,8 @@ test.describe( 'Provisioning the admin group of a paid order', () => {
 	} );
 
 	test( 'creates the admin group on Nextcloud and completes the order', async ( { page } ) => {
-		const orderId = await buyTheNextcloudPlan( page, 'customer@example.org' );
+		const email = newEmail( 'customer' );
+		const orderId = await buyTheNextcloudPlan( page, email );
 
 		expect( await nextcloud.requests() ).toEqual( [
 			{
@@ -18,8 +19,8 @@ test.describe( 'Provisioning the admin group of a paid order', () => {
 				path: '/ocs/v2.php/apps/admin_group_manager/api/v1/admin-group',
 				authorization: nextcloud.authorization(),
 				body: {
-					groupid: 'customer@example.org',
-					email: 'customer@example.org',
+					groupid: email,
+					email,
 					displayname: 'Ana Lima',
 					quota: '1GB',
 					'apps[0]': 'libresign',
@@ -38,7 +39,8 @@ test.describe( 'Provisioning the admin group of a paid order', () => {
 	test( 'keeps the order processing when Nextcloud refuses it until the admin retries the sync', async ( { page } ) => {
 		await nextcloud.answerWith( 500 );
 
-		const orderId = await buyTheNextcloudPlan( page, 'retry@example.org' );
+		const email = newEmail( 'retry' );
+		const orderId = await buyTheNextcloudPlan( page, email );
 
 		await logInAsAdmin( page );
 		await openOrder( page, orderId );
@@ -59,6 +61,6 @@ test.describe( 'Provisioning the admin group of a paid order', () => {
 
 		const requests = await nextcloud.requests();
 		expect( requests ).toHaveLength( 1 );
-		expect( requests[ 0 ].body.groupid ).toBe( 'retry@example.org' );
+		expect( requests[ 0 ].body.groupid ).toBe( email );
 	} );
 } );
