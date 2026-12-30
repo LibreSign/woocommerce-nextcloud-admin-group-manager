@@ -19,6 +19,9 @@ class Agm_SubscriptionUpdated extends Agm_ToggleEnabled
         $status = $subscription->get_status();
 
         if ($this->should_disable($status)) {
+            if ($this->has_another_plan_with_access($subscription)) {
+                return;
+            }
             $this->disable_related_orders($subscription);
             return;
         }
@@ -30,7 +33,26 @@ class Agm_SubscriptionUpdated extends Agm_ToggleEnabled
 
     private function should_disable(string $status): bool
     {
-        return in_array($status, array_merge(wcs_get_subscription_ended_statuses(), ['on-hold']), true);
+        $statuses = array_diff(wcs_get_subscription_ended_statuses(), ['pending-cancel']);
+        $statuses[] = 'on-hold';
+
+        return in_array($status, $statuses, true);
+    }
+
+    private function has_another_plan_with_access(WC_Subscription $subscription): bool
+    {
+        $customer_id = $subscription->get_customer_id();
+        if (!$customer_id) {
+            return false;
+        }
+
+        foreach (wcs_get_users_subscriptions($customer_id) as $other) {
+            if ($other->get_id() !== $subscription->get_id() && $other->has_status(['active', 'pending-cancel'])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function disable_related_orders($subscription): void
