@@ -7,6 +7,7 @@ class Agm_AddToCartValidation {
     public function __construct() {
         // Hook into WooCommerce add to cart validation
         add_filter('woocommerce_add_to_cart_validation', [$this, 'validate_single_product'], 10, 3);
+        add_action('woocommerce_cart_loaded_from_session', [$this, 'keep_the_chosen_plan'], 1);
     }
 
     public function validate_single_product($passed, $product_id, $quantity) {
@@ -24,5 +25,16 @@ class Agm_AddToCartValidation {
         }
 
         return $passed;
+    }
+
+    /**
+     * After a login WooCommerce adds the cart saved in a previous visit to the current one.
+     */
+    public function keep_the_chosen_plan(WC_Cart $cart) {
+        $chosen = array_intersect_key($cart->get_cart_contents(), (array) WC()->session->get('cart'));
+
+        if ($chosen) {
+            $cart->set_cart_contents($chosen);
+        }
     }
 }

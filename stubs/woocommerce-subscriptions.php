@@ -18,6 +18,12 @@ function wcs_get_subscription( $the_subscription ) {}
  */
 function wcs_get_subscription_ended_statuses() {}
 
+/**
+ * @param int $user_id
+ * @return WC_Subscription[]
+ */
+function wcs_get_users_subscriptions( $user_id = 0 ) {}
+
 class WC_Subscriptions_Plugin {
 	/**
 	 * @return self

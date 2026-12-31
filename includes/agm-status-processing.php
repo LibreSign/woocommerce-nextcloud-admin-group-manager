@@ -79,6 +79,10 @@ class Agm_StatusProcessing
     private function sync_current_state(WC_Order $order, bool $manual = false): void
     {
         if ($this->should_disable_for_order($order)) {
+            if ((new Agm_ToggleEnabled())->has_plan_with_access($order->get_customer_id())) {
+                $order->add_order_note('Nextcloud account kept enabled because the customer has a plan that gives access.');
+                return;
+            }
             $this->sync_disable($order, $manual);
             return;
         }

@@ -49,6 +49,7 @@ services:
       - wordpress
     volumes:
       - ./support/setup.sh:/setup.sh:ro
+      - ./support/php-cli.ini:/usr/local/etc/php/conf.d/zz-memory.ini:ro
     command: ["sh", "/setup.sh"]
 
   nextcloud:
